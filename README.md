@@ -6,9 +6,7 @@ Referans: Silberschatz, Operating System Concepts, Bölüm 5.
 
 ## Çalıştırma
 
-Python 3 gerekir. Yalnızca grafik çıktısı (`--graph`) için matplotlib kurulmalıdır:
-
-    pip install -r requirements.txt
+Python 3 gerekir. Grafik çıktısı (`--graph`) için matplotlib de gerekir: `pip install -r requirements.txt`. Grafik kullanılmazsa kurmak şart değil.
 
 ```bash
 git clone https://github.com/fmertszn/BIM361-CPU-Scheduler.git
@@ -17,10 +15,12 @@ python main.py
 ```
 
 Parametreler sırasıyla girdi dosyası, Round Robin quantum değeri ve isteğe bağlı CSV çıktısıdır. Hiçbiri verilmezse `processes.txt` ve quantum 4 kullanılır.
+`--graph` bayrağı verilirse Gantt ve karşılaştırma grafikleri ayrıca pencerede açılır.
 
 ```bash
 python main.py data/veri_b.txt 4
 python main.py data/veri_b.txt 2 sonuc.csv
+python main.py data/veri_b.txt 4 --graph
 ```
 
 ## Girdi
