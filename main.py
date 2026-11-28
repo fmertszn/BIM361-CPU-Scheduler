@@ -1,6 +1,6 @@
 import sys
 from analysis import run_all, best_algorithm, save_results_csv
-from input_reader import read_processes, InputValidationError
+from input_reader import read_processes, build_process, InputValidationError
 
 
 def print_process_table(result):
@@ -38,11 +38,44 @@ def pop_option(name):
         return value
     return None
 
+def read_processes_interactive():
+    """Terminalden süreç girdisi alır, hatalı girişte tekrar sorar."""
+    while True:
+        try:
+            n = int(input("Süreç sayısı: "))
+            if n >= 1:
+                break
+        except ValueError:
+            pass
+        print("Geçerli bir sayı girin (en az 1).")
+
+    processes = []
+    for i in range(1, n + 1):
+        pid = f"P{i}"
+        while True:
+            print(f"--- {pid} ---")
+            arrival = input("Geliş zamanı: ")
+            burst = input("Çalışma süresi: ")
+            priority = input("Öncelik: ")
+            try:
+                p = build_process(pid, arrival, burst, priority)
+                break
+            except InputValidationError as e:
+                for hata in e.errors:
+                    print(f"  Hata: {hata}")
+                print("Bu süreci tekrar girin.")
+        processes.append(p)
+    return processes
+
 
 def main():
     graph = "--graph" in sys.argv
     if graph:
         sys.argv.remove("--graph")
+    
+    interactive = "--interactive" in sys.argv
+    if interactive:
+        sys.argv.remove("--interactive")
 
     random_count = pop_option("--random")
     seed = pop_option("--seed")
@@ -56,7 +89,10 @@ def main():
         print("Error: quantum pozitif bir tam sayı olmalı.")
         return
 
-    if random_count is not None:
+    if interactive:
+        processes = read_processes_interactive()
+        print()
+    elif random_count is not None:
         from generator import generate_processes
         try:
             n = int(random_count)
