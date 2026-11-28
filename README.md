@@ -16,11 +16,14 @@ python main.py
 
 Parametreler sırasıyla girdi dosyası, Round Robin quantum değeri ve isteğe bağlı CSV çıktısıdır. Hiçbiri verilmezse `processes.txt` ve quantum 4 kullanılır.
 `--graph` bayrağı verilirse Gantt ve karşılaştırma grafikleri ayrıca pencerede açılır.
+`--random N` dosya yerine N tane rastgele süreç üretir, `--seed` verilirse aynı veri tekrar üretilir.
 
 ```bash
 python main.py data/veri_b.txt 4
 python main.py data/veri_b.txt 2 sonuc.csv
 python main.py data/veri_b.txt 4 --graph
+python main.py --random 8 --seed 42
+python main.py --random 8 --seed 42 --graph
 ```
 
 ## Girdi
