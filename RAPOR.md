@@ -1,0 +1,52 @@
+# BİM361 İşletim Sistemleri Dönem Projesi Raporu — CPU Zamanlama Simülatörü
+
+---
+
+## 3. Girdi Modülü, FCFS ve SJF Algoritmaları
+
+### 3.1. Girdi Okuma ve Doğrulama Modülü (`input_reader.py`)
+
+Simülatörün süreç verilerini dış kaynaklardan okuduğu ve doğruladığı katmandır. `read_processes(path)` fonksiyonu hem düz metin/CSV (`.txt`, `.csv`) hem de `.json` formatındaki dosyaları destekler:
+
+- **Metin / CSV Formatı:** Her satırda virgülle ayrılmış `ID, geliş_zamanı, çalışma_süresi, öncelik` (ör. `P1, 0, 8, 3`) alanları yer alır. Boş satırlar ve `#` ile başlayan yorum satırları yok sayılır.
+- **JSON Formatı:** Doğrudan süreç nesneleri listesi (`[...]`) veya `{"processes": [...]}` yapısı desteklenir; hem İngilizce (`process_id`, `arrival_time`, `burst_time`, `priority`) hem de Türkçe (`id`, `geliş`, `süre`, `öncelik`) alan adları kabul edilir.
+
+**Hata Yakalama Yaklaşımı:**
+Modül, ilk hatada durmak yerine dosyadaki tüm satırları/kayıtları tarar ve tespit ettiği bütün hataları satır/kayıt konumlarıyla birlikte bir listede toplayarak tek bir `InputValidationError` istisnası altında raporlar:
+1. Dosyanın bulunamaması veya tamamen boş olması (`data/test_bos.txt`),
+2. Satırda 4'ten az veya fazla alan bulunması ya da JSON kaydında zorunlu alanların eksik olması,
+3. Sayısal alanların (`arrival_time`, `burst_time`, `priority`) tam sayıya çevrilememesi (`data/test_hatali.txt` — Satır 3: `'x'`),
+4. Aynı süreç kimliğinin (`process_id`) birden fazla süreçte tekrar etmesi (`data/test_hatali.txt` — Satır 2: `'P1'` tekrarı),
+5. Geliş zamanının negatif olması (`arrival_time < 0`) veya CPU çalışma süresinin sıfır/negatif olması (`burst_time <= 0`, `data/test_hatali.txt` — Satır 1).
+
+---
+
+### 3.2. FCFS (First-Come, First-Served — `algorithms/fcfs.py`)
+
+En temel ve kesintisiz (*non-preemptive*) CPU zamanlama algoritmasıdır:
+- Süreçler sisteme ulaştıkça hazır kuyruğunun (`ReadyQueue`) sonuna eklenir (`add_process`).
+- CPU boşaldığında `select_next` metodu `ready_queue.pop_first()` çağrısıyla kuyruğun en başındaki (en erken gelen) süreci seçer.
+- Kesintisiz olduğu için `should_preempt` her zaman `False` döner; başlayan süreç CPU çalışma süresini (`burst_time`) tamamlayana kadar CPU'yu bırakmaz.
+- **Değerlendirme:** Uygulaması basittir ve açlık (*starvation*) yaşanmaz. Ancak çalışma süresi çok uzun bir süreç kuyruğun başına geçtiğinde, arkasından gelen kısa süreçlerin tamamı onun bitmesini beklemek zorunda kalır. Bu duruma **Konvoy Etkisi (*Convoy Effect*)** denir ve ortalama bekleme süresini önemli ölçüde yükseltir (örneğin `data/veri_b.txt` üzerinde ortalama bekleme süresi `8.75` birimdir).
+
+---
+
+### 3.3. SJF (Shortest Job First — `algorithms/sjf.py`)
+
+Konvoy etkisini ortadan kaldırmak amacıyla hazır kuyrukta bekleyen süreçler arasından **CPU çalışma süresi (`burst_time`) en kısa olanı** seçen kesintisiz (*non-preemptive*) algoritmadır:
+- CPU boşaldığında `select_next` metodu `ready_queue.pop_min(key=...)` ile `burst_time` değeri en küçük süreci seçer.
+- Çalışma sürelerinin eşit olması durumunda geliş zamanı (`arrival_time`) ve dosyadaki sıra korunarak deterministik seçim yapılır.
+- `data/veri_b.txt` veri setinde `P1` çalışırken gelen `P2 (süre=4)`, `P3 (süre=9)` ve `P4 (süre=5)` süreçleri arasından önce `P2`, ardından `P4` ve en son `P3` seçilerek ortalama bekleme süresi FCFS'deki `8.75` değerinden `7.75` değerine düşürülür.
+
+---
+
+### 3.4. Yorum: SJF Neden Bekleme Süresini Düşürür ve Hangi Durumda Uzun Süreci Aç Bırakır?
+
+1. **SJF Neden Ortalama Bekleme Süresini Düşürür?**
+   Aynı anda hazır kuyrukta bekleyen $n$ adet sürecin CPU çalışma süreleri $b_1, b_2, \dots, b_n$ olsun. İlk sırada çalıştırılan sürecin çalışma süresi ($b_1$), kendisinden sonra çalışacak olan $(n-1)$ sürecin tamamının bekleme süresine eklenir. İkinci sırada çalışan sürecin süresi ($b_2$) ise kalan $(n-2)$ sürecin bekleme süresine eklenir. Dolayısıyla toplam bekleme süresi:
+   $$\text{Toplam Bekleme} = (n-1)b_1 + (n-2)b_2 + \dots + 1 \cdot b_{n-1}$$
+   Bu toplamı matematiksel olarak en küçük (minimum) yapmanın yolu, en büyük çarpan olan $(n-1)$ katsayısını en küçük $b_i$ değeriyle eşleştirmek, yani süreçleri $b_1 \le b_2 \le \dots \le b_n$ olacak şekilde **en kısadan en uzuna doğru sıralamaktır**. Kısa bir süreç uzun bir sürecin önüne alındığında, kısa sürecin bekleme süresi uzun sürecin süresi kadar azalırken, uzun sürecin bekleme süresi yalnızca kısa sürecin süresi kadar artar. Net değişim her zaman negatif (azalma yönünde) olduğundan SJF, kesintisiz algoritmalar arasında **en düşük ortalama bekleme süresini garanti eden (optimal)** algoritmadır.
+
+2. **Hangi Durumda Uzun Süreci Aç Bırakır (*Starvation*)?**
+   Hazır kuyrukta çalışma süresi uzun bir süreç (örneğin `burst_time = 40`) beklerken, sisteme sürekli olarak çalışma süresi daha kısa olan yeni süreçler (`burst_time = 2, 4, 5...`) gelmeye devam ederse, SJF her CPU boşaldığında yeni gelen kısa süreçleri uzun sürecin önüne geçirir. Kısa süreçlerin geliş akışı kesilmediği sürece uzun süreç hiçbir zaman seçilemez ve süresiz olarak kuyrukta bekler. Bu duruma **açlık (*starvation* / *indefinite blocking*)** denir.
+   - **Çözüm:** Kuyrukta bekleyen süreçlerin bekleme süresi arttıkça önceliklerinin veya seçilme ağırlıklarının kademeli olarak artırıldığı **yaşlandırma (*aging*)** mekanizması kullanmak ya da zaman dilimli (**Round Robin**) zamanlamaya geçmektir.

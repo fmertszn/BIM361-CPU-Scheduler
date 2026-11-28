@@ -10,7 +10,7 @@ class SRTFScheduler(Scheduler):
         if self.ready_queue.is_empty():
             return None
         return self.ready_queue.pop_min(
-            key=lambda p: (p.remaining_time, p.arrival_time, p.process_id)
+            key=lambda p: (p.remaining_time, p.arrival_time)
         )
 
     def should_preempt(self, running_process, current_time):
@@ -18,6 +18,6 @@ class SRTFScheduler(Scheduler):
         if self.ready_queue.is_empty():
             return False
         shortest = self.ready_queue.peek_min(
-            key=lambda p: (p.remaining_time, p.arrival_time, p.process_id)
+            key=lambda p: (p.remaining_time, p.arrival_time)
         )
         return shortest.remaining_time < running_process.remaining_time
