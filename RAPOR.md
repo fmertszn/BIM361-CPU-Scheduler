@@ -19,6 +19,10 @@ Modül, ilk hatada durmak yerine dosyadaki tüm satırları/kayıtları tarar ve
 4. Aynı süreç kimliğinin (`process_id`) birden fazla süreçte tekrar etmesi (`data/test_hatali.txt` — Satır 2: `'P1'` tekrarı),
 5. Geliş zamanının negatif olması (`arrival_time < 0`) veya CPU çalışma süresinin sıfır/negatif olması (`burst_time <= 0`, `data/test_hatali.txt` — Satır 1).
 
+Bozuk JSON sözdizimi gibi dosyanın hiç ayrıştırılamadığı durumlarda hata hemen raporlanır.
+
+**Terminalden Giriş:** `build_process(pid, arrival, burst, priority, mevcut_idler=())` fonksiyonu elle girilen tek bir süreci dosya girdisiyle aynı kontrollerden geçirir; geçerliyse `Process` nesnesi döner, değilse `InputValidationError` fırlatır. Tekrar eden kimlik kontrolü için daha önce girilen kimlikler `mevcut_idler` ile verilir. Fonksiyon `--interactive` modunda kullanılmak üzere hazırlanmıştır.
+
 ---
 
 ### 3.2. FCFS (First-Come, First-Served — `algorithms/fcfs.py`)
@@ -35,7 +39,7 @@ En temel ve kesintisiz (*non-preemptive*) CPU zamanlama algoritmasıdır:
 
 Konvoy etkisini ortadan kaldırmak amacıyla hazır kuyrukta bekleyen süreçler arasından **CPU çalışma süresi (`burst_time`) en kısa olanı** seçen kesintisiz (*non-preemptive*) algoritmadır:
 - CPU boşaldığında `select_next` metodu `ready_queue.pop_min(key=...)` ile `burst_time` değeri en küçük süreci seçer.
-- Çalışma sürelerinin eşit olması durumunda geliş zamanı (`arrival_time`) ve dosyadaki sıra korunarak deterministik seçim yapılır.
+- Çalışma sürelerinin eşit olması durumunda önce geliş zamanına (`arrival_time`), o da eşitse süreç kimliğinin uzunluğuna ve kendisine (`len(process_id)`, `process_id`) bakılarak deterministik seçim yapılır. Böylece `P2`, `P10`'dan önce seçilir.
 - `data/veri_b.txt` veri setinde `P1` çalışırken gelen `P2 (süre=4)`, `P3 (süre=9)` ve `P4 (süre=5)` süreçleri arasından önce `P2`, ardından `P4` ve en son `P3` seçilerek ortalama bekleme süresi FCFS'deki `8.75` değerinden `7.75` değerine düşürülür.
 
 ---
@@ -45,7 +49,9 @@ Konvoy etkisini ortadan kaldırmak amacıyla hazır kuyrukta bekleyen süreçler
 1. **SJF Neden Ortalama Bekleme Süresini Düşürür?**
    Aynı anda hazır kuyrukta bekleyen $n$ adet sürecin CPU çalışma süreleri $b_1, b_2, \dots, b_n$ olsun. İlk sırada çalıştırılan sürecin çalışma süresi ($b_1$), kendisinden sonra çalışacak olan $(n-1)$ sürecin tamamının bekleme süresine eklenir. İkinci sırada çalışan sürecin süresi ($b_2$) ise kalan $(n-2)$ sürecin bekleme süresine eklenir. Dolayısıyla toplam bekleme süresi:
    $$\text{Toplam Bekleme} = (n-1)b_1 + (n-2)b_2 + \dots + 1 \cdot b_{n-1}$$
-   Bu toplamı matematiksel olarak en küçük (minimum) yapmanın yolu, en büyük çarpan olan $(n-1)$ katsayısını en küçük $b_i$ değeriyle eşleştirmek, yani süreçleri $b_1 \le b_2 \le \dots \le b_n$ olacak şekilde **en kısadan en uzuna doğru sıralamaktır**. Kısa bir süreç uzun bir sürecin önüne alındığında, kısa sürecin bekleme süresi uzun sürecin süresi kadar azalırken, uzun sürecin bekleme süresi yalnızca kısa sürecin süresi kadar artar. Net değişim her zaman negatif (azalma yönünde) olduğundan SJF, kesintisiz algoritmalar arasında **en düşük ortalama bekleme süresini garanti eden (optimal)** algoritmadır.
+   Bu toplamı matematiksel olarak en küçük (minimum) yapmanın yolu, en büyük çarpan olan $(n-1)$ katsayısını en küçük $b_i$ değeriyle eşleştirmek, yani süreçleri $b_1 \le b_2 \le \dots \le b_n$ olacak şekilde **en kısadan en uzuna doğru sıralamaktır**. Kısa bir süreç uzun bir sürecin önüne alındığında, kısa sürecin bekleme süresi uzun sürecin süresi kadar azalırken, uzun sürecin bekleme süresi yalnızca kısa sürecin süresi kadar artar. Net değişim her zaman negatif (azalma yönünde) olduğundan **tüm süreçler aynı anda hazır olduğunda** SJF **en düşük ortalama bekleme süresini garanti eder (optimal)**.
+
+   Süreçler farklı zamanlarda geliyorsa kesintisiz SJF için bu garanti geçerli değildir. Örneğin `L (geliş 0, süre 10)` ve `S (geliş 1, süre 1)` için SJF, `t=0`'da yalnızca `L` hazır olduğundan onu başlatır ve ortalama bekleme `4.5` olur. CPU 1 birim boş bekleyip önce `S`'yi çalıştırsaydı ortalama bekleme `1.0` olurdu.
 
 2. **Hangi Durumda Uzun Süreci Aç Bırakır (*Starvation*)?**
    Hazır kuyrukta çalışma süresi uzun bir süreç (örneğin `burst_time = 40`) beklerken, sisteme sürekli olarak çalışma süresi daha kısa olan yeni süreçler (`burst_time = 2, 4, 5...`) gelmeye devam ederse, SJF her CPU boşaldığında yeni gelen kısa süreçleri uzun sürecin önüne geçirir. Kısa süreçlerin geliş akışı kesilmediği sürece uzun süreç hiçbir zaman seçilemez ve süresiz olarak kuyrukta bekler. Bu duruma **açlık (*starvation* / *indefinite blocking*)** denir.

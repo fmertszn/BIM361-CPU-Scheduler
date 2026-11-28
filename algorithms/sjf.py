@@ -27,7 +27,7 @@ class SJFScheduler:
         # En kısa burst_time'a sahip olanı seçiyoruz.
         # Eşitlik durumunda geliş zamanına (arrival_time) ve id'ye bakarak kararlı seçim yapıyoruz.
         return self.ready_queue.pop_min(
-            key=lambda p: (p.burst_time, p.arrival_time, p.process_id)
+            key=lambda p: (p.burst_time, p.arrival_time, len(p.process_id), p.process_id)
         )
 
     def should_preempt(self, running, current_time):

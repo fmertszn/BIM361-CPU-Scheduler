@@ -159,6 +159,25 @@ def _build_processes(kayitlar, errors):
     return sureçler
 
 
+def build_process(pid, arrival, burst, priority, mevcut_idler=()):
+    """Terminalden girilen tek bir süreci doğrular ve Process döner.
+
+    Dosya girdisiyle aynı kontrolleri yapar. Geçersizse bulunan hataları
+    `errors` listesinde tutan InputValidationError fırlatır.
+    mevcut_idler: daha önce girilmiş süreç ID'leri (tekrar kontrolü için).
+    """
+    pid = str(pid).strip()
+    errors = []
+    if pid in mevcut_idler:
+        errors.append(f"Girdi: '{pid}' ID'si tekrar ediyor.")
+
+    sureçler = _build_processes([("Girdi", pid, arrival, burst, priority)], errors)
+
+    if errors:
+        raise InputValidationError(errors)
+    return sureçler[0]
+
+
 def read_processes(path):
     """Dosyadan süreçleri okur ve Process nesneleri listesi döner.
 
