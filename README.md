@@ -6,7 +6,9 @@ Referans: Silberschatz, Operating System Concepts, Bölüm 5.
 
 ## Çalıştırma
 
-Python 3 yeterli, ek kütüphane gerekmiyor.
+Python 3 gerekir. Yalnızca grafik çıktısı (`--graph`) için matplotlib kurulmalıdır:
+
+    pip install -r requirements.txt
 
 ```bash
 git clone https://github.com/fmertszn/BIM361-CPU-Scheduler.git
@@ -70,7 +72,13 @@ Simülasyonda uyguladığımız kurallar:
 - `metrics.py`: bekleme, dönüş, yanıt süresi ve CPU kullanımı hesabı
 - `analysis.py`: algoritmaları karşılaştırma, sıralama, CSV kaydı
 - `data/`: örnek süreç dosyaları
+- `input_reader.py`: dosyadan süreç okuma (txt ve JSON) ve girdi doğrulama
+- `generator.py`: rastgele süreç üretici
+- `visualizer.py`: matplotlib ile Gantt ve karşılaştırma grafikleri
+- `tests/`: birim testler (`python -m unittest discover`)
 
-## Yapılacaklar
+## Testler
 
-JSON girdi, rastgele süreç üreteci, matplotlib ile Gantt grafiği ve otomatik testler üzerinde çalışılıyor.
+    python -m unittest discover
+
+Algoritmaların referans değerlerle, eşitlik kurallarıyla ve uç durumlarla (boş girdi, CPU'nun boşta kalması vb.) doğruluğunu kontrol eder.
