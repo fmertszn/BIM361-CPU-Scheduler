@@ -26,6 +26,10 @@ def print_comparison(results):
 
 
 def main():
+    graph = "--graph" in sys.argv
+    if graph:
+        sys.argv.remove("--graph")
+    
     filename = sys.argv[1] if len(sys.argv) > 1 else "processes.txt"
     try:
         time_quantum = int(sys.argv[2]) if len(sys.argv) > 2 else 4
@@ -63,6 +67,11 @@ def main():
     if len(sys.argv) > 3:
         save_results_csv(results, sys.argv[3])
         print(f"Sonuçlar kaydedildi: {sys.argv[3]}")
+        
+    if graph:
+        from visualizer import plot_all_gantts, plot_metrics_comparison
+        plot_all_gantts(results)
+        plot_metrics_comparison(results)
 
 if __name__ == "__main__":
     main()
