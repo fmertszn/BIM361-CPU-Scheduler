@@ -29,7 +29,7 @@ class PriorityScheduler(Scheduler):
         if self.ready_queue.is_empty():
             return None
         return self.ready_queue.pop_min(
-            key=lambda p: (p.priority, p.arrival_time, p.process_id)
+            key=lambda p: (p.priority, p.arrival_time, len(p.process_id), p.process_id)
         )
 
     def should_preempt(self, running_process, current_time):

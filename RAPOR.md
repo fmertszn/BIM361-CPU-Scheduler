@@ -1,7 +1,5 @@
 # BİM361 İşletim Sistemleri Dönem Projesi Raporu — CPU Zamanlama Simülatörü
 
----
-
 ## 3. Girdi Modülü, FCFS ve SJF Algoritmaları
 
 ### 3.1. Girdi Okuma ve Doğrulama Modülü (`input_reader.py`)
@@ -56,3 +54,34 @@ Konvoy etkisini ortadan kaldırmak amacıyla hazır kuyrukta bekleyen süreçler
 2. **Hangi Durumda Uzun Süreci Aç Bırakır (*Starvation*)?**
    Hazır kuyrukta çalışma süresi uzun bir süreç (örneğin `burst_time = 40`) beklerken, sisteme sürekli olarak çalışma süresi daha kısa olan yeni süreçler (`burst_time = 2, 4, 5...`) gelmeye devam ederse, SJF her CPU boşaldığında yeni gelen kısa süreçleri uzun sürecin önüne geçirir. Kısa süreçlerin geliş akışı kesilmediği sürece uzun süreç hiçbir zaman seçilemez ve süresiz olarak kuyrukta bekler. Bu duruma **açlık (*starvation* / *indefinite blocking*)** denir.
    - **Çözüm:** Kuyrukta bekleyen süreçlerin bekleme süresi arttıkça önceliklerinin veya seçilme ağırlıklarının kademeli olarak artırıldığı **yaşlandırma (*aging*)** mekanizması kullanmak ya da zaman dilimli (**Round Robin**) zamanlamaya geçmektir.
+
+---
+
+## 4. Priority ve Round Robin Algoritmaları
+
+### 4.1. Priority (`algorithms/priority.py`)
+
+Priority zamanlamasında küçük `priority` değeri daha yüksek öncelik anlamına gelir. CPU boşaldığında hazır kuyruğundaki en yüksek öncelikli süreç seçilir. Eşit öncelikte geliş zamanı, ardından süreç kimliğinin uzunluğu ve kimlik kullanılarak seçim kararlı hale getirilir.
+
+- **Kesintisiz Priority:** Çalışmaya başlayan süreç bitene kadar CPU'yu kullanır. Daha yüksek öncelikli bir süreç sonradan gelse bile çalışan süreç kesilmez.
+- **Kesintili Priority:** Yeni gelen süreç çalışan süreçten daha yüksek öncelikliyse çalışan süreç duraklatılır ve hazır kuyruğuna geri alınır.
+- **Değerlendirme:** Yüksek öncelikli süreçlerin hızlı hizmet almasını sağlar. Ancak düşük öncelikli bir süreç beklerken sürekli daha yüksek öncelikli işler gelirse süresiz bekleyebilir; bu duruma açlık (*starvation*) denir. Bekleme süresine göre öncelik artıran yaşlandırma (*aging*) bu riski azaltabilir.
+
+### 4.2. Round Robin (`algorithms/round_robin.py`)
+
+Round Robin, süreçleri FIFO hazır kuyruğundan sırayla seçer ve her birine belirli bir quantum süresi verir. Quantum dolduğunda bitmemiş süreç kuyruğun sonuna eklenir. Bu sayede süreçler CPU'yu sırayla paylaşır ve uzun işler diğer süreçleri uzun süre bloke etmez.
+
+Quantum seçimi yanıt verme ile ek zamanlama maliyeti arasında denge kurar. Quantum küçüldükçe süreçler daha sık durdurulup yeniden çalıştırılır; bu da bağlam değiştirme sayısını artırır. Büyük quantum'da davranış kesintisiz FCFS'e yaklaşır.
+
+### 4.3. Quantum Değerlerinin Karşılaştırması (`data/veri_b.txt`)
+
+`python main.py data/veri_b.txt <quantum>` komutu quantum 1, 2, 4 ve 10 ile ayrı ayrı çalıştırıldı. Aşağıdaki tabloda her çalıştırmanın Round Robin sonucu verilmiştir. Bağlam değiştirme sayısı, Gantt şemasındaki ardışık farklı süreç geçişlerinin sayısıdır.
+
+| Quantum | Ortalama bekleme | Ortalama dönüş | Bağlam değiştirme sayısı (`context_switch_count`) |
+|---:|---:|---:|---:|
+| 1 | 12.50 | 19.00 | 23 |
+| 2 | 12.75 | 19.25 | 12 |
+| 4 | 11.75 | 18.25 | 7 |
+| 10 | 8.75 | 15.25 | 3 |
+
+Bu veri setinde quantum küçüldükçe süreçler daha sık sırayla CPU alır; bağlam değiştirme sayısı artar. Quantum 10, tüm süreçlerin çalışma sürelerine yakın olduğundan daha az geçiş üretir. Bu karşılaştırma yalnızca verilen süreç listesi için geçerlidir.

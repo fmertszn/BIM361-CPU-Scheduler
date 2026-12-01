@@ -38,13 +38,3 @@ class RoundRobinScheduler(Scheduler):
         gerek yoktur.
         """
         return False
-
-
-    def should_preempt(self, running_process, current_time):
-        """Round Robin kesmeyi quantum dolduğunda simülatör yapar; bu metod hep False döner.
-
-        Simülatör ``get_time_quantum()`` ile quantum değerini alarak
-        dolduğunda süreci kuyruğa geri ekler. Dolayısıyla bu metoda
-        gerek yoktur.
-        """
-        return False
